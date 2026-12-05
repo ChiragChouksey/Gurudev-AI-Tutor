@@ -459,10 +459,14 @@ app.get('/api/analytics', (_req, res) => {
   res.json(aggregateAnalytics());
 });
 
-const port = Number(process.env.PORT || 4000);
-app.listen(port, () => {
-  console.log(`AI Tutor server on http://localhost:${port} [${providerLabel}]`);
-});
+export default app;
+
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT || 4000);
+  app.listen(port, () => {
+    console.log(`AI Tutor server on http://localhost:${port} [${providerLabel}]`);
+  });
+}
 
 /* ---------- AI Search & Deep Research ---------- */
 app.get('/api/research', (req, res) => {
