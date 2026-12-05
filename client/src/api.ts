@@ -38,11 +38,13 @@ export function storeSession(s: StoredSession | null) {
   else localStorage.removeItem(LS_KEY);
 }
 
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+
 async function req<T>(path: string, init?: RequestInit, ownerId?: string): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const resolvedOwner = ownerId ?? getStored()?.owner_id;
   if (resolvedOwner) headers['x-owner-id'] = resolvedOwner;
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     ...init,
     headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
   });
@@ -320,7 +322,7 @@ export async function deepResearch(
   onStep: (s: ResearchProgress) => void,
 ): Promise<ResearchReport> {
   const stored = getStored();
-  const res = await fetch('/api/research/deep', {
+  const res = await fetch(`${API_BASE}/api/research/deep`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

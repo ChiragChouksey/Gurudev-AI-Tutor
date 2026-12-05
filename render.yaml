@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: gurudev-ai-tutor-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_DEMO_MODE
+        value: "false"
+      - key: CORS_ORIGIN
+        sync: false
