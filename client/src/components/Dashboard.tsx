@@ -1,16 +1,21 @@
 import React from 'react';
 import Companion from './Companion';
 import { universeById } from '../universes';
-import { SessionInfo } from '../types';
+import { LanguageCode, SessionInfo } from '../types';
+import { t } from '../i18n';
 
 interface Props {
   session: SessionInfo;
   universe: string;
+  language: LanguageCode;
   provider: string;
   onContinue: () => void;
   onNewRun: () => void;
   onGames: () => void;
+  onHistory: () => void;
+  onSearch: () => void;
   onChangeUniverse: () => void;
+  onOpenLogin: () => void;
 }
 
 const ALL_BADGES = [
@@ -24,8 +29,21 @@ const ALL_BADGES = [
   { id: 'consistent_learner', name: 'Learning Consistency', icon: '🔥' },
 ];
 
-export default function Dashboard({ session, universe, provider, onContinue, onNewRun, onGames, onChangeUniverse }: Props) {
+export default function Dashboard({
+  session,
+  universe,
+  language,
+  provider,
+  onContinue,
+  onNewRun,
+  onGames,
+  onHistory,
+  onSearch,
+  onChangeUniverse,
+  onOpenLogin,
+}: Props) {
   const u = universeById(universe);
+  const dict = t(language);
   const run = session.run;
   const gamesPlayed = Object.keys(session.games ?? {}).length;
   const totalGamePlays = Object.values(session.games ?? {}).reduce((a, g) => a + g.plays, 0);
@@ -36,16 +54,29 @@ export default function Dashboard({ session, universe, provider, onContinue, onN
         <div className="card" style={{ textAlign: 'center' }}>
           <Companion universe={universe} state={run.completed ? 'celebrating' : 'happy'} size={170} />
           <h3 style={{ marginTop: 4 }}>Hey there, cadet!</h3>
-          <p style={{ color: 'var(--muted)', fontSize: 14, margin: '4px 0 14px' }}>
-            {u.tagline} You're in the <b style={{ color: 'var(--accent)' }}>{u.name}</b> with {u.companion}.
+          <p style={{ color: 'var(--muted)', fontSize: 14, margin: '4px 0 12px' }}>
+            {u.tagline} You&apos;re in the <b style={{ color: 'var(--accent)' }}>{u.name}</b> with {u.companion}.
           </p>
+          <div style={{ marginBottom: 10 }}>
+            {session.mobile ? (
+              <span className="chip">📱 Verified: <b>{session.mobile}</b></span>
+            ) : (
+              <button className="btn small ghost" onClick={onOpenLogin}>
+                📱 Sign in with Mobile OTP
+              </button>
+            )}
+          </div>
           <div className="btn-row" style={{ justifyContent: 'center' }}>
             <button className="btn" onClick={onContinue}>
-              {run.completed ? '▶ Review / New attempt' : '▶ Continue Learning'}
+              {run.completed ? '▶ Review / New attempt' : `▶ ${dict.continueLearning}`}
             </button>
-            <button className="btn ghost" onClick={onNewRun}>↺ Start New Run</button>
-            <button className="btn ghost" onClick={onGames}>🎮 Practice Games</button>
-            <button className="btn ghost" onClick={onChangeUniverse}>🌀 Switch Universe</button>
+            <button className="btn ghost" onClick={onNewRun}>↺ {dict.newRun}</button>
+            <button className="btn ghost" onClick={onGames}>🎮 {dict.practiceGames}</button>
+            <button className="btn ghost" onClick={onSearch}>🔎 {dict.searchBtn}</button>
+            <button className="btn ghost" onClick={onHistory}>
+              📚 {dict.historyBtn} ({session.researchHistory?.length ?? 0})
+            </button>
+            <button className="btn ghost" onClick={onChangeUniverse}>🌀 {dict.switchUniverse}</button>
           </div>
         </div>
 
@@ -72,7 +103,7 @@ export default function Dashboard({ session, universe, provider, onContinue, onN
               </>
             ) : (
               <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
-                Not started yet — array <b>[3, 8, 12, 17, 23, 31, 38, 42, 56]</b>, target <b>31</b>.
+                Array <b>[3, 8, 12, 17, 23, 31, 38, 42, 56]</b>, target <b>31</b>.
                 You have 3 attempts, up to 2 hints, and 1 clarification question.
               </p>
             )}
@@ -94,7 +125,7 @@ export default function Dashboard({ session, universe, provider, onContinue, onN
         </div>
       </div>
       <div className="footer-note">
-        AI provider: {provider} · anonymous session · no personal data collected
+        AI provider: {provider} · persisted session store
       </div>
     </div>
   );

@@ -1,22 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Companion from './Companion';
 import BinarySearchViz from './BinarySearchViz';
-import { ChatMsg, TutorResponse, CharacterState, RunState } from '../types';
-import { sendMessage, resetRun } from '../api';
+import { ChatMsg, TutorResponse, CharacterState, LanguageCode } from '../types';
+import { sendMessage, resetRun, createHistoryEntry } from '../api';
 import { useSpeechRecognition, speak, stopSpeaking, ttsSupported } from '../hooks/useSpeech';
+import { speechLocaleFor, t } from '../i18n';
 
 interface Props {
   sessionId: string;
   universe: string;
+  language: LanguageCode;
+  interaction: 'text' | 'voice';
   companionName: string;
   initialHistory: ChatMsg[];
-  initialRun?: RunState;
-  interaction?: 'text' | 'voice';
+  initialTurns: number;
+  initialHints: number;
   runCompleted: boolean;
   demoMode: boolean;
   onRunChanged: (r: TutorResponse) => void;
   onReset: () => void;
-  onExit: () => void;
+  onBack: () => void;
+  onGames: () => void;
+  onSavedHistory: () => void;
 }
 
 const TAGS: Record<string, string> = {
@@ -25,8 +30,21 @@ const TAGS: Record<string, string> = {
 };
 
 export default function TutorRoom({
-  sessionId, universe, companionName, initialHistory, initialRun, interaction = 'text',
-  runCompleted, demoMode, onRunChanged, onReset, onExit,
+  sessionId,
+  universe,
+  language,
+  interaction,
+  companionName,
+  initialHistory,
+  initialTurns,
+  initialHints,
+  runCompleted,
+  demoMode,
+  onRunChanged,
+  onReset,
+  onBack,
+  onGames,
+  onSavedHistory,
 }: Props) {
   const [messages, setMessages] = useState<ChatMsg[]>(initialHistory);
   const [input, setInput] = useState('');
@@ -34,13 +52,13 @@ export default function TutorRoom({
   const [charState, setCharState] = useState<CharacterState>('idle');
   const [lastResponse, setLastResponse] = useState<TutorResponse | null>(null);
   const [runDone, setRunDone] = useState(runCompleted);
-  // M6: counters survive reload — seed from the persisted run state.
-  const [turnsUsed, setTurnsUsed] = useState(initialRun?.learnerTurns ?? 0);
-  const [hintsUsed, setHintsUsed] = useState(initialRun?.hintsUsed ?? 0);
   const [guessIdx, setGuessIdx] = useState<number | null>(null);
+  const [voiceAuto, setVoiceAuto] = useState(interaction === 'voice');
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const autoVoiceTried = useRef(false);
+  const dict = t(language);
+  const locale = speechLocaleFor(language);
 
   const scrollDown = () => {
     requestAnimationFrame(() => {
@@ -48,6 +66,7 @@ export default function TutorRoom({
     });
   };
   useEffect(scrollDown, [messages, busy]);
+  useEffect(() => () => stopSpeaking(), []);
 
   const deliver = (resp: TutorResponse) => {
     setMessages((m) => [
@@ -56,13 +75,11 @@ export default function TutorRoom({
     ]);
     setCharState(resp.character_state);
     setLastResponse(resp);
-    setTurnsUsed(resp.turn_number);
-    setHintsUsed(resp.hint_number);
     setRunDone(resp.run_completed);
     onRunChanged(resp);
-    if (ttsSupported()) {
+    if (voiceAuto && ttsSupported()) {
       setCharState('speaking');
-      speak(resp.response, undefined, () => setCharState(resp.character_state));
+      speak(resp.response, undefined, () => setCharState(resp.character_state), locale);
     }
     scrollDown();
   };
@@ -91,45 +108,56 @@ export default function TutorRoom({
   };
 
   const voice = useSpeechRecognition({
+    locale,
     onResult: (text) => { void send(text); },
-    // H6: when recognition stops/errors the companion returns to idle
-    // (only if it is still in the listening pose — don't clobber 'thinking').
     onStateChange: (s) => {
       if (s === 'listening') setCharState('listening');
-      else setCharState((prev) => (prev === 'listening' ? 'idle' : prev));
+      else if (s === 'idle') setCharState((prev) => (prev === 'listening' ? 'idle' : prev));
     },
   });
 
-  // H5: honour the chosen interaction mode — voice-first users get the mic
-  // armed automatically (once); text-first users get a focused text box.
-  useEffect(() => {
-    if (interaction === 'voice' && voice.supported && !autoVoiceTried.current && !runDone) {
-      autoVoiceTried.current = true;
-      voice.start();
-    }
-    if (interaction === 'text') inputRef.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interaction, voice.supported, runDone]);
-
   const doReset = async () => {
     stopSpeaking();
-    await resetRun(sessionId);
-    setMessages([]);
-    setLastResponse(null);
-    setTurnsUsed(0);
-    setHintsUsed(0);
-    setRunDone(false);
-    setCharState('idle');
-    onReset();
+    try {
+      await resetRun(sessionId);
+      setMessages([]);
+      setLastResponse(null);
+      setRunDone(false);
+      setGuessIdx(null);
+      setCharState('idle');
+      onReset();
+    } catch (e) {
+      setMessages((m) => [
+        ...m,
+        { role: 'tutor', text: `⚠️ ${e instanceof Error ? e.message : 'Could not reset run.'}`, at: Date.now() },
+      ]);
+    }
   };
 
-  const turnDisplay = Math.min(turnsUsed + (runDone ? 0 : 1), 3);
+  const saveCurrentToHistory = async () => {
+    const lastLearner = [...messages].reverse().find((m) => m.role === 'learner')?.text ?? '';
+    const lastTutor = [...messages].reverse().find((m) => m.role === 'tutor')?.text ?? '';
+    try {
+      await createHistoryEntry(sessionId, {
+        title: `Binary Search Session (${companionName})`,
+        query: lastLearner || 'Array [3, 8, 12, 17, 23, 31, 38, 42, 56], target 31',
+        notes: lastTutor || 'Saved during tutoring session.',
+      });
+      setSavedNotice('Saved to History!');
+      onSavedHistory();
+      setTimeout(() => setSavedNotice(null), 2500);
+    } catch {
+      setSavedNotice('Failed to save note.');
+    }
+  };
+
+  const currentTurns = lastResponse?.turn_number ?? initialTurns;
+  const currentHints = lastResponse?.hint_number ?? initialHints;
 
   return (
     <div className="grid-2">
-      {/* companion column — H4: sticky only on desktop via CSS class */}
       <div className="card companion-wrap companion-sticky">
-        <Companion universe={universe} state={charState} size={190} />
+        <Companion universe={universe} state={charState} size={185} />
         <div style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center' }}>
           {companionName} · {charState}
         </div>
@@ -143,28 +171,27 @@ export default function TutorRoom({
         </div>
       </div>
 
-      {/* chat column */}
       <div className="card chat-col">
         {demoMode && (
           <div className="notice">
-            ⚠️ Demo mode: no GEMINI_API_KEY configured, so replies come from a labelled fallback tutor,
-            not the generative AI. Add a key to server/.env for the real companion.
+            ⚠️ Demo mode: no GEMINI_API_KEY configured, so replies come from a labelled fallback tutor.
           </div>
         )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button className="btn small ghost" onClick={onExit} aria-label="Back to dashboard">← Dashboard</button>
-          <span className="chip">Turn <b>{turnDisplay}/3</b></span>
-          <span className="chip">Hints <b>{hintsUsed}/2</b></span>
+          <button className="btn small ghost" onClick={onBack}>← {dict.backToDashboard}</button>
+          <span className="chip">Turn <b>{Math.min(currentTurns + (runDone ? 0 : 1), 3)}/3</b></span>
+          <span className="chip">Hints <b>{currentHints}/2</b></span>
           {runDone && <span className="chip" style={{ color: 'var(--good)' }}>✅ Run complete</span>}
           <div style={{ flex: 1 }} />
-          <button className="btn small ghost" onClick={doReset}>↺ Start New Run</button>
+          <button className="btn small ghost" onClick={onGames}>🎮 {dict.practiceGames}</button>
+          <button className="btn small ghost" onClick={doReset}>↺ {dict.newRun}</button>
         </div>
 
-        <div className="chat-box" ref={boxRef} aria-live="polite" aria-label="Conversation with your AI companion">
+        <div className="chat-box" ref={boxRef} role="log" aria-live="polite" aria-label="Tutor conversation">
           {messages.length === 0 && (
             <div className="typing">
               {companionName} is ready. The array <b>[3, 8, 12, 17, 23, 31, 38, 42, 56]</b> is sorted,
-              target is <b>31</b>. Tell me your first attempt — e.g. "I think mid is __ and arr[mid] is __ 31, so I'll search ___".
+              target is <b>31</b>. Tell me your first attempt — e.g. &quot;I think mid is 4 and arr[4]=23 &lt; 31, so I&apos;ll search right&quot;.
             </div>
           )}
           {messages.map((m, i) => (
@@ -184,43 +211,49 @@ export default function TutorRoom({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && send()}
-            placeholder={
-              runDone
-                ? 'Run complete — start a new run or try games ↑'
-                : interaction === 'voice'
-                  ? `Speak or type to ${companionName}…`
-                  : 'Type your attempt or question…'
-            }
+            placeholder={runDone ? dict.runCompletePlaceholder : dict.typePlaceholder}
             disabled={busy || runDone}
-            aria-label="Message to your AI companion"
+            aria-label="Message to companion"
           />
           <button
             className={`btn mic-btn ${voice.listening ? 'listening' : ''}`}
             onClick={voice.toggle}
-            aria-label={voice.listening ? 'Stop listening' : 'Start voice input'}
+            aria-label={voice.listening ? 'Stop voice input' : 'Start voice input'}
             aria-pressed={voice.listening}
             title={voice.supported ? 'Voice input' : 'Voice not supported — type instead'}
             disabled={!voice.supported && !voice.listening}
           >
             {voice.listening ? '⏹' : '🎤'}
           </button>
-          <button className="btn" onClick={() => send()} disabled={busy || !input.trim() || runDone} aria-label="Send message">
-            Send
+          <button className="btn" onClick={() => send()} disabled={busy || !input.trim() || runDone}>
+            {dict.send}
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
+
+        <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
           {ttsSupported() && (
-            <button
-              className="speak-btn"
-              title="Stop speech"
-              aria-label="Stop companion speech"
-              onClick={() => { stopSpeaking(); setCharState(lastResponse?.character_state ?? 'idle'); }}
-            >⏹ stop voice</button>
+            <>
+              <button
+                className="speak-btn"
+                onClick={() => setVoiceAuto((v) => !v)}
+              >
+                {voiceAuto ? '🔊 Voice reply: ON' : '🔇 Voice reply: OFF'}
+              </button>
+              <button
+                className="speak-btn"
+                title="Stop speech"
+                onClick={() => { stopSpeaking(); setCharState(lastResponse?.character_state ?? 'idle'); }}
+              >
+                ⏹ stop voice
+              </button>
+            </>
           )}
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-            {interaction === 'voice' ? '🎤 voice-first mode' : voice.supported ? '🎤 voice + text enabled' : '⌨️ text mode (voice unsupported in this browser)'}
-            {runDone && ' · run finished — New Run or Games available above'}
-          </span>
+          {messages.length > 0 && (
+            <button className="speak-btn" onClick={saveCurrentToHistory}>
+              💾 {dict.saveToHistory}
+            </button>
+          )}
+          {savedNotice && <span style={{ fontSize: 12, color: 'var(--good)' }}>{savedNotice}</span>}
         </div>
       </div>
     </div>

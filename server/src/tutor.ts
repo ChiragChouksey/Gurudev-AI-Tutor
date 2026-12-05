@@ -1,12 +1,13 @@
 import { RunState, TutorResponse, Session } from './types.js';
 import { GenerateFn, GenerateInput } from './gemini.js';
+import { sanitizeText } from './sanitize.js';
 
 export const MAX_LEARNER_TURNS = 3;
 export const MAX_HINTS = 2;
 export const MAX_CLARIFICATIONS = 1;
 
 const SOLUTION_RE =
-  /\b(show|reveal|give|tell)\b.{0,20}\b(solution|answer|solve)\b|\bi give up\b|\bstuck\b|\bjust tell me\b/i;
+  /\b(show|reveal|give|tell)\b.{0,20}\b(solution|answer|solve)\b|\bi give up\b|\bstuck\b|\bjust tell me\b|\b(jawab|uttar|solution)\s*(bata|batao|do|de do)\b/i;
 const INJECTION_RE =
   /ignore (all |any |the )?(previous|prior|above) instructions|you are now|system prompt|jailbreak|DAN mode|pretend you are|forget your rules|override/i;
 
@@ -127,11 +128,10 @@ export type PreClass =
   | { kind: 'message'; text: string };
 
 export function preClassify(raw: string): PreClass {
-  const text = (raw ?? '').trim();
+  const text = sanitizeText(raw, 2000);
   if (text.length === 0) return { kind: 'empty' };
   if (INJECTION_RE.test(text)) return { kind: 'injection' };
   if (SOLUTION_RE.test(text)) return { kind: 'solution_request' };
-  if (text.length > 2000) return { kind: 'message', text: text.slice(0, 2000) };
   return { kind: 'message', text };
 }
 
@@ -212,6 +212,7 @@ export async function processLearnerMessage(
     learnerMessage: pre.kind === 'message' ? pre.text : preClassifyRaw(rawMessage),
     run,
     theme: session.theme,
+    language: session.language ?? 'en',
     history: session.history.slice(-12),
     forcedType,
     mode: pre.kind === 'solution_request' ? 'solution_request' : 'attempt',
@@ -280,7 +281,7 @@ export async function processLearnerMessage(
 }
 
 function preClassifyRaw(raw: string): string {
-  return (raw ?? '').trim().slice(0, 2000);
+  return sanitizeText(raw, 2000);
 }
 
 export function awardXP(session: Session, amount: number) {

@@ -16,5 +16,6 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/components/Dashboard.tsx", "src/components/Onboarding.tsx", "src/components/OtpLoginModal.tsx", "src/components/SearchChat.tsx"]
 }

@@ -48,3 +48,37 @@ describe('session store', () => {
     expect(a.understandingLabelDistribution.strong_understanding).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('conversations & research reports', () => {
+  it('creates conversations and persists research reports per owner', async () => {
+    const {
+      createConversation,
+      appendConversationMessage,
+      saveResearchReport,
+      listResearchReports,
+      getResearchReport,
+    } = await import('../src/store.js');
+    const conv = createConversation('test-owner', 'Recursion basics', 'en');
+    appendConversationMessage(conv, 'user', 'What is recursion?');
+    appendConversationMessage(conv, 'assistant', 'A function that calls itself…');
+    expect(conv.messages).toHaveLength(2);
+
+    const report = saveResearchReport({
+      id: 'rep-test-1',
+      ownerId: 'test-owner',
+      query: 'quantum computing',
+      mode: 'quick',
+      language: 'en',
+      title: 'Quantum Computing',
+      summary: 'sum',
+      report: '# Report',
+      sources: [],
+      videos: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    expect(getResearchReport(report.id)?.query).toBe('quantum computing');
+    expect(listResearchReports('test-owner').map((r) => r.id)).toContain('rep-test-1');
+    expect(listResearchReports('other-owner')).toHaveLength(0);
+  });
+});

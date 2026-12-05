@@ -27,7 +27,7 @@ const GAMES: { id: GameId; name: string; icon: string; desc: string }[] = [
 ];
 
 export default function Games(props: GameProps) {
-  const [active, setActive] = useState<GameId | null>(null);
+  const [active, setActive] = useState<GameId>('quiz');
   return (
     <div>
       <div className="game-tabs">
@@ -35,7 +35,7 @@ export default function Games(props: GameProps) {
           <button
             key={g.id}
             className={`game-tab ${active === g.id ? 'active' : ''}`}
-            onClick={() => setActive(active === g.id ? null : g.id)}
+            onClick={() => setActive(g.id)}
           >
             {g.icon} {g.name}
           </button>

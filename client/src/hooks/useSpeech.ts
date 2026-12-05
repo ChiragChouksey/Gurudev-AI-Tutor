@@ -16,9 +16,10 @@ export function ttsSupported(): boolean {
 interface UseVoiceOptions {
   onResult: (text: string) => void;
   onStateChange?: (state: 'idle' | 'listening') => void;
+  locale?: string;
 }
 
-export function useSpeechRecognition({ onResult, onStateChange }: UseVoiceOptions) {
+export function useSpeechRecognition({ onResult, onStateChange, locale = 'en-US' }: UseVoiceOptions) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recRef = useRef<{ stop: () => void; start: () => void } | null>(null);
@@ -43,7 +44,7 @@ export function useSpeechRecognition({ onResult, onStateChange }: UseVoiceOption
     const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!Ctor) return;
     const rec = new Ctor();
-    rec.lang = 'en-US';
+    rec.lang = locale;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => {
@@ -68,7 +69,7 @@ export function useSpeechRecognition({ onResult, onStateChange }: UseVoiceOption
     } catch {
       setError('Could not start the microphone — please type instead.');
     }
-  }, [supported, onResult, onStateChange]);
+  }, [supported, onResult, onStateChange, locale]);
 
   useEffect(() => () => { try { recRef.current?.stop(); } catch { /* noop */ } }, []);
 
@@ -91,15 +92,19 @@ interface SpeechRecognitionLike {
   stop: () => void;
 }
 
-export function speak(text: string, onStart?: () => void, onEnd?: () => void): boolean {
+export function speak(text: string, onStart?: () => void, onEnd?: () => void, locale = 'en-US'): boolean {
   if (!ttsSupported()) return false;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = locale;
   utter.rate = 1.02;
   utter.pitch = 1.05;
   const voices = window.speechSynthesis.getVoices();
-  const preferred = voices.find((v) => /en[-_]US/i.test(v.lang) && /female|samantha|google us english/i.test(v.name))
-    ?? voices.find((v) => /en/i.test(v.lang));
+  const langPrefix = locale.split('-')[0];
+  const preferred =
+    voices.find((v) => v.lang.toLowerCase() === locale.toLowerCase()) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ??
+    voices.find((v) => /en/i.test(v.lang));
   if (preferred) utter.voice = preferred;
   utter.onstart = () => onStart?.();
   utter.onend = () => onEnd?.();

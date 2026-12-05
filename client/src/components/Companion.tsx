@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { CharacterState } from '../types';
 import { universeById } from '../universes';
 
@@ -12,13 +12,14 @@ interface Props {
 // animation states driven by CSS classes. Mouth animates while speaking.
 export default function Companion({ universe, state, size = 180 }: Props) {
   const u = universeById(universe);
+  const gradId = `body-${universe}-${useId().replace(/:/g, '')}`;
   const cls = `companion companion-${universe} state-${state}`;
 
   return (
     <div className={cls} style={{ width: size, height: size }} aria-label={`${u.companion} the AI companion`} role="img">
       <svg viewBox="0 0 200 200" width={size} height={size}>
         <defs>
-          <linearGradient id={`body-${universe}`} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--c1)" />
             <stop offset="100%" stopColor="var(--c2)" />
           </linearGradient>
@@ -38,7 +39,7 @@ export default function Companion({ universe, state, size = 180 }: Props) {
               <path className="comp-band" d="M60 62 Q30 50 22 22 Q44 30 62 44 Z" fill="var(--accent)" />
               <path className="comp-band comp-band-r" d="M140 62 Q170 50 178 22 Q156 30 138 44 Z" fill="var(--accent)" />
               {/* face */}
-              <ellipse cx="100" cy="92" rx="46" ry="42" fill="url(#body-anime)" />
+              <ellipse cx="100" cy="92" rx="46" ry="42" fill={`url(#${gradId})`} />
               {/* headband strap */}
               <rect x="54" y="58" width="92" height="10" rx="5" fill="var(--accent)" />
               {/* ahoge */}
@@ -50,7 +51,7 @@ export default function Companion({ universe, state, size = 180 }: Props) {
           {universe === 'cartoon' && (
             <g>
               {/* blob body — slightly squishy */}
-              <path d="M52 118 Q44 66 100 58 Q156 66 148 118 Q146 152 100 156 Q54 152 52 118 Z" fill="url(#body-cartoon)" />
+              <path d="M52 118 Q44 66 100 58 Q156 66 148 118 Q146 152 100 156 Q54 152 52 118 Z" fill={`url(#${gradId})`} />
               {/* curl antenna */}
               <path className="comp-antenna" d="M100 58 Q100 40 114 38 Q126 36 124 26" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" />
               <circle className="comp-antenna-tip" cx="124" cy="24" r="7" fill="var(--accent)" />
@@ -69,7 +70,7 @@ export default function Companion({ universe, state, size = 180 }: Props) {
               <line x1="100" y1="34" x2="100" y2="16" stroke="var(--c2)" strokeWidth="5" strokeLinecap="round" />
               <circle className="comp-antenna-tip" cx="100" cy="12" r="6" fill="var(--accent)" />
               {/* head */}
-              <rect x="52" y="34" width="96" height="86" rx="20" fill="url(#body-robot)" />
+              <rect x="52" y="34" width="96" height="86" rx="20" fill={`url(#${gradId})`} />
               <rect x="60" y="42" width="80" height="70" rx="14" fill="var(--visor-bg)" />
               {/* ear pods */}
               <rect x="40" y="66" width="12" height="26" rx="6" fill="var(--c2)" />
@@ -87,7 +88,7 @@ export default function Companion({ universe, state, size = 180 }: Props) {
               <path className="comp-sprout-leaf" d="M100 30 Q84 18 74 26 Q86 34 100 30 Z" fill="var(--accent)" opacity="0.85" />
               <path className="comp-sprout-leaf comp-sprout-leaf-r" d="M100 30 Q116 18 126 26 Q114 34 100 30 Z" fill="var(--accent)" opacity="0.85" />
               {/* smooth head */}
-              <ellipse cx="100" cy="94" rx="48" ry="44" fill="url(#body-minimal)" />
+              <ellipse cx="100" cy="94" rx="48" ry="44" fill={`url(#${gradId})`} />
             </g>
           )}
 
@@ -112,8 +113,6 @@ export default function Companion({ universe, state, size = 180 }: Props) {
                   </g>
                 </>
               )}
-              {/* eyelids for blink */}
-              <rect className="comp-lid comp-lid-l" x="66" y="70" width="26" height="0" rx="8" fill="var(--skin-lid, #000)" opacity="0" />
             </g>
             {/* brows */}
             <g className="comp-brows">

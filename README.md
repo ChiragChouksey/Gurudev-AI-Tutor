@@ -13,7 +13,7 @@ the solution to a Binary Search problem.
 |----------|------|
 | Frontend | React 18 + TypeScript + Vite, custom CSS theme engine |
 | Backend  | Node.js + Express + TypeScript |
-| AI       | Google Gemini API (`gemini-2.0-flash`, free tier), structured JSON |
+| AI       | Google Gemini API (`gemini-3.5-flash-lite`, free tier), structured JSON |
 | Voice    | Browser Web Speech API (STT + TTS) with graceful fallbacks |
 | Tests    | Vitest (15 tests covering all mandatory tutoring scenarios) |
 
