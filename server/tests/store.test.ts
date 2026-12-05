@@ -35,7 +35,7 @@ describe('session store', () => {
   it('aggregateAnalytics returns anonymous totals', () => {
     const s = createSession('cartoon', 'text');
     s.run.completed = true;
-    s.run.understandingLabel = 'strong_understanding';
+    s.run.understandingLabel = 'Demonstrated Understanding';
     recordGameResult(s, 'treasure', 8, 10);
     const a = aggregateAnalytics() as {
       totalSessions: number; completedRuns: number;
@@ -45,7 +45,7 @@ describe('session store', () => {
     expect(a.totalSessions).toBeGreaterThanOrEqual(1);
     expect(a.completedRuns).toBeGreaterThanOrEqual(1);
     expect(a.gameParticipation.treasure).toBeGreaterThanOrEqual(1);
-    expect(a.understandingLabelDistribution.strong_understanding).toBeGreaterThanOrEqual(1);
+    expect(a.understandingLabelDistribution['Demonstrated Understanding']).toBeGreaterThanOrEqual(1);
   });
 });
 

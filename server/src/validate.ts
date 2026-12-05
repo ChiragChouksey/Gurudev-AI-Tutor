@@ -9,8 +9,7 @@ const VALID_STATES = new Set([
 ]);
 const VALID_ASSESSMENTS = new Set(['correct', 'incorrect', 'partial', 'pending']);
 const VALID_LABELS = new Set([
-  'strong_understanding', 'partial_understanding',
-  'needs_more_practice', 'reviewed_solution',
+  'Demonstrated Understanding', 'Developing', 'Getting Started',
 ]);
 
 export function validateTutorResponse(raw: unknown): TutorResponse | null {

@@ -4,7 +4,13 @@ import { sanitizeText } from './sanitize.js';
 
 export const MAX_LEARNER_TURNS = 3;
 export const MAX_HINTS = 2;
+export const MAX_HINTS_AFTER_CLARIFICATION = 1;
 export const MAX_CLARIFICATIONS = 1;
+
+// Page 6 rule: once a neutral clarification has been used, only ONE hint remains.
+export function maxHintsFor(run: RunState): number {
+  return run.clarificationUsed ? MAX_HINTS_AFTER_CLARIFICATION : MAX_HINTS;
+}
 
 const SOLUTION_RE =
   /\b(show|reveal|give|tell)\b.{0,20}\b(solution|answer|solve)\b|\bi give up\b|\bstuck\b|\bjust tell me\b|\b(jawab|uttar|solution)\s*(bata|batao|do|de do)\b/i;
@@ -36,14 +42,15 @@ export function enforceRules(
 
   // --- Hint cap: never allow more than MAX_HINTS hints ---
   const countsAsHint = r.response_type === 'hint' || (r.hint_number ?? 0) > 0;
-  if (countsAsHint && next.hintsUsed >= MAX_HINTS) {
+  const hintCap = maxHintsFor(next);
+  if (countsAsHint && next.hintsUsed >= hintCap) {
     enforced.push('hint_cap');
     r.response_type = 'solution';
     r.show_solution = true;
     r.run_completed = true;
     r.assessment = r.assessment === 'correct' ? 'correct' : 'incorrect';
     r.understanding_label =
-      r.assessment === 'correct' ? 'strong_understanding' : 'reviewed_solution';
+      r.assessment === 'correct' ? 'Demonstrated Understanding' : 'Getting Started';
     next.solutionShown = true;
     next.completed = true;
   } else if (countsAsHint) {
@@ -72,7 +79,7 @@ export function enforceRules(
     enforced.push('correct_to_summary');
     r.response_type = 'summary';
     r.run_completed = true;
-    if (!r.understanding_label) r.understanding_label = 'strong_understanding';
+    if (!r.understanding_label) r.understanding_label = 'Demonstrated Understanding';
     next.completed = true;
     next.understandingLabel = r.understanding_label;
   }
@@ -83,10 +90,12 @@ export function enforceRules(
     r.show_solution = true;
     next.solutionShown = true;
     if (r.assessment === 'correct') {
-      next.understandingLabel = 'strong_understanding';
+      next.understandingLabel = 'Demonstrated Understanding';
+      r.understanding_label = 'Demonstrated Understanding';
     } else {
-      next.understandingLabel = 'reviewed_solution';
-      r.understanding_label = 'reviewed_solution';
+      const lbl = r.assessment === 'partial' ? 'Developing' : 'Getting Started';
+      next.understandingLabel = lbl;
+      r.understanding_label = lbl;
     }
     r.run_completed = true;
     next.completed = true;
@@ -99,10 +108,10 @@ export function enforceRules(
     r.show_solution = true;
     r.run_completed = true;
     r.assessment = 'incorrect';
-    r.understanding_label = 'reviewed_solution';
+    r.understanding_label = 'Getting Started';
     next.solutionShown = true;
     next.completed = true;
-    next.understandingLabel = 'reviewed_solution';
+    next.understandingLabel = 'Getting Started';
   }
 
   // --- Sync bookkeeping fields ---
@@ -249,7 +258,7 @@ export async function processLearnerMessage(
     proposed.response_type = 'solution';
     proposed.show_solution = true;
     proposed.assessment = 'incorrect';
-    proposed.understanding_label = 'reviewed_solution';
+    proposed.understanding_label = 'Getting Started';
   }
 
   const { response, run: next, enforced } = enforceRules(proposed, run, turn);
@@ -275,7 +284,7 @@ export async function processLearnerMessage(
       at: Date.now(),
       meta: { label: next.understandingLabel, hints: next.hintsUsed },
     });
-    awardXP(session, next.understandingLabel === 'strong_understanding' ? 60 : 30);
+    awardXP(session, next.understandingLabel === 'Demonstrated Understanding' ? 60 : 30);
   }
   return response;
 }
@@ -303,5 +312,5 @@ export function updateBadges(session: Session) {
   if (session.run.completed && session.run.hintsUsed === 0) add('hint_free');
   if (Object.values(session.games).some((g) => g.plays > 0)) add('game_player');
   if (session.streakDays >= 3) add('consistent_learner');
-  if (session.run.understandingLabel === 'strong_understanding') add('binary_explorer');
+  if (session.run.understandingLabel === 'Demonstrated Understanding') add('binary_explorer');
 }

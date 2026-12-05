@@ -19,10 +19,9 @@ export type CharacterState =
 export type Assessment = 'correct' | 'incorrect' | 'partial' | 'pending';
 
 export type UnderstandingLabel =
-  | 'strong_understanding'
-  | 'partial_understanding'
-  | 'needs_more_practice'
-  | 'reviewed_solution'
+  | 'Demonstrated Understanding'
+  | 'Developing'
+  | 'Getting Started'
   | null;
 
 export type LanguageCode = 'en' | 'hi' | 'hinglish' | 'mr';

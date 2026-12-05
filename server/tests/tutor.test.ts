@@ -30,7 +30,7 @@ const correct = {
   assessment: 'correct' as const,
   response_type: 'summary' as const,
   run_completed: true,
-  understanding_label: 'strong_understanding' as const,
+  understanding_label: 'Demonstrated Understanding' as const,
 };
 
 describe('tutor state machine', () => {
@@ -65,7 +65,7 @@ describe('tutor state machine', () => {
     expect(r3.run_completed).toBe(true);
     expect(r3.show_solution).toBe(true);
     expect(session.run.solutionShown).toBe(true);
-    expect(session.run.understandingLabel).toBe('reviewed_solution');
+    expect(session.run.understandingLabel).toBe('Getting Started');
   });
 
   it('4. explicit show solution ends run immediately', async () => {
@@ -74,7 +74,7 @@ describe('tutor state machine', () => {
       response_type: 'solution',
       show_solution: true,
       run_completed: true,
-      understanding_label: 'reviewed_solution',
+      understanding_label: 'Getting Started',
     }]);
     const r = await processLearnerMessage(session, 'please show me the solution', gen);
     expect(r.show_solution).toBe(true);
@@ -139,6 +139,19 @@ describe('tutor state machine', () => {
     expect(session.run.hintsUsed).toBe(2);
     // third message is final turn → forced solution
     expect(r3.show_solution).toBe(true);
+  });
+
+
+  it('10b. clarification used → hint cap drops to 1', async () => {
+    const clar = { response_type: 'question' as const, assessment: 'pending' as const };
+    const hint = { response_type: 'hint' as const, hint_number: 1 };
+    const gen = mockGenerator([clar, hint]);
+    await processLearnerMessage(session, 'hmm not sure', gen); // turn 1: clarification
+    const r2 = await processLearnerMessage(session, 'my guess: mid=4', gen); // turn 2: hint 1
+    expect(session.run.hintsUsed).toBe(1);
+    const r3 = await processLearnerMessage(session, 'still stuck', gen); // turn 3: cap=1 → forced solution
+    expect(r3.show_solution).toBe(true);
+    expect(session.run.hintsUsed).toBe(1); // second hint was denied by cap
   });
 
   it('11. start new run resets all assessment state', async () => {
