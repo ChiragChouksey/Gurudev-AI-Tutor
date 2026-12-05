@@ -71,7 +71,7 @@ export default function Sidebar({
             onClick={() => { onNavigate('home'); onClose(); }}
           >
             <BrandLogo size={28} />
-            <span>Teach, Don&apos;t Tell</span>
+            <span>Gurudev AI Tutor</span>
           </button>
           <button type="button" className="icon-btn mobile-only" onClick={onClose} aria-label="Close sidebar">
             ✕

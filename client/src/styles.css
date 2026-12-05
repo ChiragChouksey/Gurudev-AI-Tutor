@@ -864,3 +864,92 @@ html, body { overflow-x: clip; }
   .rr-title { font-size: 23px; }
   .rr-body { padding: 16px; }
 }
+
+/* ============ Gurudev AI Tutor — Landing & Universe Select ============ */
+.welcome-tagline {
+  margin: 2px 0 0; font-size: 15px; font-weight: 500;
+  color: var(--muted); letter-spacing: 0.4px;
+}
+
+/* Neutral premium landing background — theme-independent */
+.welcome-shell {
+  position: relative;
+  background:
+    radial-gradient(1100px 500px at 15% -10%, rgba(120, 130, 125, 0.14), transparent 60%),
+    radial-gradient(900px 480px at 90% 110%, rgba(96, 110, 104, 0.12), transparent 55%),
+    linear-gradient(180deg, #f4f3ef 0%, #ecebe6 55%, #e6e5e0 100%);
+  isolation: isolate;
+}
+.welcome-shell::before,
+.welcome-shell::after {
+  content: ''; position: absolute; border-radius: 50%;
+  filter: blur(70px); pointer-events: none; z-index: -1;
+}
+.welcome-shell::before {
+  width: 480px; height: 480px; left: -120px; top: 8%;
+  background: rgba(148, 163, 184, 0.20);
+  animation: wp-drift 26s ease-in-out infinite alternate;
+}
+.welcome-shell::after {
+  width: 420px; height: 420px; right: -100px; bottom: 4%;
+  background: rgba(120, 144, 156, 0.16);
+  animation: wp-drift 32s ease-in-out infinite alternate-reverse;
+}
+@keyframes wp-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(46px, -30px) scale(1.08); }
+}
+/* subtle floating particles */
+.wp-particle {
+  position: absolute; border-radius: 50%; pointer-events: none; z-index: -1;
+  background: rgba(90, 105, 100, 0.18);
+  animation: wp-float linear infinite;
+}
+@keyframes wp-float {
+  0% { transform: translateY(12vh) translateX(0); opacity: 0; }
+  12% { opacity: 0.7; }
+  88% { opacity: 0.5; }
+  100% { transform: translateY(-105vh) translateX(3vw); opacity: 0; }
+}
+/* neutral text overrides on the light landing background */
+.welcome-shell {
+  --bg: #ecebe6; --surface: #f7f6f2; --surface-elevated: #ffffff;
+  --card: #fdfdfb; --card-border: rgba(35, 40, 42, 0.14);
+  --text: #23282a; --muted: #5d6663; --border: rgba(35, 40, 42, 0.12);
+  --brand-bg: #23282a; --btn-text: #f4f3ef; --radius: 14px;
+  color: var(--text);
+}
+[data-universe] .welcome-shell { /* keep neutral regardless of chosen universe */
+  --bg: #ecebe6; --surface: #f7f6f2; --text: #23282a; --muted: #5d6663;
+}
+
+.universe-shell .welcome-center { padding-top: 20px; }
+.universe-pick { max-width: 980px; width: 100%; }
+.universe-title { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; margin: 0 0 8px; text-align: center; }
+.universe-sub { text-align: center; color: var(--muted); font-size: 15px; margin: 0 auto 26px; max-width: 560px; line-height: 1.55; }
+.universe-pick .uni-grid { margin-top: 0; }
+.universe-pick .uni-card { text-align: left; }
+
+/* Chat reply-mode selector */
+.reply-mode {
+  display: inline-flex; background: var(--surface-elevated);
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px;
+}
+.mode-chip {
+  border: none; background: transparent; color: var(--muted);
+  padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  font-family: inherit; white-space: nowrap; cursor: pointer;
+}
+.mode-chip.active { background: var(--accent); color: var(--btn-text, #0b1612); }
+.mode-chip:hover:not(.active) { color: var(--text); }
+
+@media (max-width: 640px) {
+  .welcome-title { font-size: 26px; }
+  .universe-title { font-size: 24px; }
+  .composer-tools { gap: 6px; }
+  .reply-mode { order: 3; width: 100%; }
+  .reply-mode .mode-chip { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-shell::before, .welcome-shell::after, .wp-particle { animation: none !important; }
+}

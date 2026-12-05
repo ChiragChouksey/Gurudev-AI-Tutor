@@ -30,6 +30,7 @@ export interface GeneralReplyInput {
   history: { role: 'user' | 'assistant'; content: string }[];
   language: LanguageCode;
   tutor?: CustomTutor | null;
+  mode?: 'guide' | 'direct';
   attachmentText?: string;
 }
 
@@ -53,14 +54,31 @@ export async function generateGeneralReply(
     return { text: replies[lang] ?? replies.en, demoMode: true };
   }
 
+  const mode = input.mode ?? 'guide';
+  const modeInstruction =
+    mode === 'direct'
+      ? `# Response Mode: DIRECT ANSWER
+The learner explicitly chose Direct Answer mode. Answer their question directly, clearly and completely.
+- Give the full explanation, structured with headings/bullets where useful.
+- Include examples and code where relevant.
+- Do NOT default to Socratic questioning or withhold the answer.
+- Still teach well: accurate, well-organized, genuinely helpful.`
+      : `# Response Mode: GUIDE ME
+The learner chose Guide Me mode — the "Teach, Don't Tell" philosophy.
+- Guide the learner toward understanding: ask a meaningful probing question or give a progressive hint BEFORE revealing full answers when they are clearly trying to learn something.
+- Respond to what the learner actually said; give feedback on their demonstrated understanding.
+- Use examples and analogies; adapt the approach to the subject (coding, math, science, business, career, language).`
+
   const persona = input.tutor
     ? `You are "${input.tutor.name}", a personalized AI tutor specializing in ${input.tutor.subject}.
 Description: ${input.tutor.description || 'Helpful subject mentor.'}
 Custom Instructions: ${input.tutor.instructions || 'Help the learner master the subject clearly.'}
-Teaching Style: ${STYLE_INSTRUCTIONS[input.tutor.teachingStyle]}`
-    : `You are Teach, Don't Tell — a thoughtful, general-purpose AI learning companion.
+Teaching Style: ${STYLE_INSTRUCTIONS[input.tutor.teachingStyle]}
+${modeInstruction}`
+    : `You are Gurudev AI Tutor — a thoughtful, general-purpose AI learning companion (brand tagline: "Teach, Don't Tell.").
 You help learners across programming, mathematics, science, business, career guidance, English practice, and everyday questions.
-${STYLE_INSTRUCTIONS.balanced}`;
+${STYLE_INSTRUCTIONS.balanced}
+${modeInstruction}`;
 
   const systemPrompt = `${persona}
 

@@ -274,6 +274,7 @@ app.post('/api/conversations/:id/message', async (req, res) => {
   const attachmentText = sanitizeText(req.body?.attachment_text, 4000);
   const attachmentName = sanitizeText(req.body?.attachment_name, 80);
   const language = req.body?.language !== undefined ? sanitizeLanguage(req.body.language) : conv.language;
+  const replyMode = req.body?.mode === 'direct' ? 'direct' : 'guide';
   if (!content) return res.status(400).json({ error: 'Please enter a message.' });
 
   const userMsg = appendConversationMessage(conv, {
@@ -289,6 +290,7 @@ app.post('/api/conversations/:id/message', async (req, res) => {
       history: conv.messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
       language,
       tutor,
+      mode: replyMode,
       attachmentText: attachmentText || undefined,
     });
     const aiMsg = appendConversationMessage(conv, {
@@ -322,6 +324,7 @@ app.post('/api/conversations/:id/regenerate', async (req, res) => {
       history: conv.messages.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
       language: conv.language,
       tutor,
+      mode: req.body?.mode === 'direct' ? 'direct' : 'guide',
     });
     const aiMsg = appendConversationMessage(conv, {
       role: 'assistant',

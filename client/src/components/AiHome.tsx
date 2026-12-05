@@ -12,7 +12,7 @@ interface Props {
   customTutors: CustomTutor[];
   language: LanguageCode;
   onLanguageChange: (lang: LanguageCode) => void;
-  onSend: (text: string, attachment?: { name: string; text: string }) => Promise<void>;
+  onSend: (text: string, attachment?: { name: string; text: string }, mode?: 'guide' | 'direct') => Promise<void>;
   onRegenerate: () => Promise<void>;
   onFeedback: (msgId: string, fb: 'up' | 'down' | null) => void;
   onSaveMessage: (title: string, content: string) => void;
@@ -48,6 +48,7 @@ export default function AiHome({
   onGenerateQuizFromChat,
 }: Props) {
   const [input, setInput] = useState('');
+  const [replyMode, setReplyMode] = useState<'guide' | 'direct'>('guide');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [attachment, setAttachment] = useState<{ name: string; text: string } | null>(null);
@@ -84,7 +85,7 @@ export default function AiHome({
     setAttachment(null);
     setBusy(true);
     try {
-      await onSend(text, currentAttachment ?? undefined);
+      await onSend(text, currentAttachment ?? undefined, replyMode);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Something went wrong — please try again.');
     } finally {
@@ -184,6 +185,26 @@ export default function AiHome({
             >
               {voice.listening ? '⏹ Listening…' : '🎤 Voice'}
             </button>
+            <div className="reply-mode" role="group" aria-label="AI response mode">
+              <button
+                type="button"
+                className={`mode-chip ${replyMode === 'guide' ? 'active' : ''}`}
+                aria-pressed={replyMode === 'guide'}
+                onClick={() => setReplyMode('guide')}
+                title="Guide me step by step — questions and hints before answers"
+              >
+                🧠 Guide Me
+              </button>
+              <button
+                type="button"
+                className={`mode-chip ${replyMode === 'direct' ? 'active' : ''}`}
+                aria-pressed={replyMode === 'direct'}
+                onClick={() => setReplyMode('direct')}
+                title="Answer directly and completely"
+              >
+                ⚡ Direct Answer
+              </button>
+            </div>
             <select
               className="select-pill"
               value={language}

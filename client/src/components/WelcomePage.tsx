@@ -43,10 +43,15 @@ export default function WelcomePage({
 
   return (
     <div className="welcome-shell">
+      <span className="wp-particle" style={{ left: '12%', width: 6, height: 6, animationDuration: '22s', animationDelay: '0s' }} />
+      <span className="wp-particle" style={{ left: '28%', width: 4, height: 4, animationDuration: '30s', animationDelay: '6s' }} />
+      <span className="wp-particle" style={{ left: '55%', width: 7, height: 7, animationDuration: '26s', animationDelay: '3s' }} />
+      <span className="wp-particle" style={{ left: '74%', width: 4, height: 4, animationDuration: '34s', animationDelay: '9s' }} />
+      <span className="wp-particle" style={{ left: '88%', width: 5, height: 5, animationDuration: '24s', animationDelay: '12s' }} />
       <header className="welcome-nav">
         <div className="welcome-brand-inline">
           <BrandLogo size={34} />
-          <span className="brand-name">Teach, Don&apos;t Tell</span>
+          <span className="brand-name">Gurudev AI Tutor</span>
         </div>
         <select
           className="select-pill"
@@ -65,7 +70,8 @@ export default function WelcomePage({
           <div className="welcome-identity">
             <BrandLogo size={48} />
             <div>
-              <h1 className="welcome-title">Teach, Don&apos;t Tell</h1>
+              <h1 className="welcome-title">Gurudev AI Tutor</h1>
+              <p className="welcome-tagline">Teach, Don&apos;t Tell.</p>
             </div>
           </div>
 
@@ -86,9 +92,9 @@ export default function WelcomePage({
                 type="button"
                 className="btn-primary"
                 disabled={busy}
-                onClick={() => void launch('demo')}
+                onClick={() => void launch('guest')}
               >
-                {busy ? 'Opening workspace…' : 'Sign In (Demo Account)'}
+                {busy ? 'Opening workspace…' : 'Continue as Guest'}
               </button>
               <button
                 type="button"
@@ -98,14 +104,7 @@ export default function WelcomePage({
               >
                 Create Account
               </button>
-              <button
-                type="button"
-                className="btn-text"
-                disabled={busy}
-                onClick={() => void launch('guest')}
-              >
-                Continue as Guest →
-              </button>
+
             </div>
           ) : (
             <form
@@ -113,7 +112,7 @@ export default function WelcomePage({
               onSubmit={(e) => { e.preventDefault(); void launch('create'); }}
             >
               <label className="field-label" htmlFor="demo-name">
-                Choose a display name (no email or phone required for demo)
+                Choose a display name (no email or phone required)
               </label>
               <input
                 id="demo-name"
@@ -144,7 +143,7 @@ export default function WelcomePage({
       </main>
 
       <footer className="welcome-footer">
-        Privacy-first hackathon mode · Anonymous &amp; synthetic demo profiles · No personal data collected
+        Privacy-first · Anonymous sessions · No personal data collected
       </footer>
     </div>
   );

@@ -167,7 +167,7 @@ export async function deleteConversation(id: string) {
 
 export async function sendConversationMessage(
   id: string,
-  payload: { message: string; language?: LanguageCode; attachment_text?: string; attachment_name?: string },
+  payload: { message: string; language?: LanguageCode; mode?: 'guide' | 'direct'; attachment_text?: string; attachment_name?: string },
 ) {
   return req<{ conversation: Conversation; userMessage: ConversationMessage; assistantMessage: ConversationMessage }>(
     `/conversations/${id}/message`,
@@ -175,10 +175,10 @@ export async function sendConversationMessage(
   );
 }
 
-export async function regenerateConversation(id: string) {
+export async function regenerateConversation(id: string, mode?: 'guide' | 'direct') {
   return req<{ conversation: Conversation; assistantMessage: ConversationMessage }>(
     `/conversations/${id}/regenerate`,
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify({ mode }) },
   );
 }
 

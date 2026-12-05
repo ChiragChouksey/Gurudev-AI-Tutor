@@ -3,6 +3,7 @@ import WelcomePage from './components/WelcomePage';
 import Sidebar, { NavSection } from './components/Sidebar';
 import AiHome from './components/AiHome';
 import ResearchView from './components/ResearchView';
+import UniverseSelect from './components/UniverseSelect';
 import TutorsView from './components/TutorsView';
 import DynamicGames from './components/DynamicGames';
 import TutorRoom from './components/TutorRoom';
@@ -46,6 +47,7 @@ import {
 
 export default function App() {
   const [entered, setEntered] = useState(false);
+  const [awaitingUniverse, setAwaitingUniverse] = useState(false);
   const [section, setSection] = useState<NavSection>('home');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -64,6 +66,7 @@ export default function App() {
   const [quizzes, setQuizzes] = useState<DynamicQuiz[]>([]);
   const [quizConvId, setQuizConvId] = useState<string | null>(null);
   const [lastBsResp, setLastBsResp] = useState<TutorResponse | null>(null);
+  const [lastReplyMode, setLastReplyMode] = useState<'guide' | 'direct'>('guide');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-universe', theme);
@@ -111,6 +114,20 @@ export default function App() {
     setSession(sess);
     setTheme(sess.theme);
     setLanguage(sess.language ?? 'en');
+    // Journey: landing → universe selection → workspace
+    setAwaitingUniverse(true);
+  };
+
+  const handlePickUniverse = async (universeId: string) => {
+    if (!session) return;
+    try {
+      const updated = await updatePreferences(session.session_id, { theme: universeId });
+      setSession(updated);
+      setTheme(universeId);
+    } catch {
+      setTheme(universeId); // still apply locally if persistence fails
+    }
+    setAwaitingUniverse(false);
     setEntered(true);
     setSection('home');
     await loadWorkspaceData();
@@ -161,7 +178,8 @@ export default function App() {
     setSection('home');
   };
 
-  const handleSendChat = async (text: string, attachment?: { name: string; text: string }) => {
+  const handleSendChat = async (text: string, attachment?: { name: string; text: string }, mode?: 'guide' | 'direct') => {
+    setLastReplyMode(mode ?? 'guide');
     let convId = activeConvId;
     if (!convId) {
       const created = await createConversation(
@@ -178,6 +196,7 @@ export default function App() {
       language: activeTutor?.language ?? language,
       attachment_name: attachment?.name,
       attachment_text: attachment?.text,
+      mode,
     });
     setConversations((prev) => {
       const rest = prev.filter((c) => c.id !== res.conversation.id);
@@ -187,7 +206,7 @@ export default function App() {
 
   const handleRegenerate = async () => {
     if (!activeConvId) return;
-    const res = await regenerateConversation(activeConvId);
+    const res = await regenerateConversation(activeConvId, lastReplyMode);
     setConversations((prev) => prev.map((c) => (c.id === res.conversation.id ? res.conversation : c)));
   };
 
@@ -239,6 +258,16 @@ export default function App() {
   };
 
   if (!entered || !session) {
+    if (awaitingUniverse && session) {
+      return (
+        <UniverseSelect
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onPick={handlePickUniverse}
+          onBack={() => setAwaitingUniverse(false)}
+        />
+      );
+    }
     return (
       <WelcomePage
         language={language}

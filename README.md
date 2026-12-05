@@ -1,4 +1,6 @@
-# Teach, Don't Tell — AI Learning Companion
+# Gurudev AI Tutor — Teach, Don't Tell.
+
+AI Learning Companion
 
 An immersive, personalised AI learning universe. A student picks one of four
 themed worlds — **Anime**, **Comedy Cartoon**, **Futuristic Robot**, or
