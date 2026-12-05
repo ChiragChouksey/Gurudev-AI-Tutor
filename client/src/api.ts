@@ -99,8 +99,28 @@ export async function createSession(
   return data;
 }
 
+async function recreateSession(): Promise<SessionInfo> {
+  const stored = getStored();
+  return createSession(
+    stored?.theme ?? 'minimal',
+    stored?.interaction ?? 'text',
+    stored?.language ?? 'en',
+    stored?.owner_id,
+  );
+}
+
+function isSessionGone(err: unknown): boolean {
+  return err instanceof Error && /session not found/i.test(err.message);
+}
+
 export async function fetchSession(id: string): Promise<SessionInfo> {
-  return req<SessionInfo>(`/session/${id}`);
+  try {
+    return await req<SessionInfo>(`/session/${id}`);
+  } catch (err) {
+    if (!isSessionGone(err)) throw err;
+    // Serverless cold start may have dropped the in-memory session — recreate transparently.
+    return recreateSession();
+  }
 }
 
 export async function updatePreferences(
@@ -122,14 +142,29 @@ export async function updatePreferences(
 }
 
 export async function sendMessage(id: string, message: string): Promise<TutorResponse> {
-  return req<TutorResponse>(`/session/${id}/message`, {
-    method: 'POST',
-    body: JSON.stringify({ message }),
-  });
+  try {
+    return await req<TutorResponse>(`/session/${id}/message`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    });
+  } catch (err) {
+    if (!isSessionGone(err)) throw err;
+    const fresh = await recreateSession();
+    return req<TutorResponse>(`/session/${fresh.session_id}/message`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    });
+  }
 }
 
 export async function resetRun(id: string) {
-  return req<{ ok: boolean; message: string }>(`/session/${id}/reset`, { method: 'POST' });
+  try {
+    return await req<{ ok: boolean; message: string }>(`/session/${id}/reset`, { method: 'POST' });
+  } catch (err) {
+    if (!isSessionGone(err)) throw err;
+    const fresh = await recreateSession();
+    return req<{ ok: boolean; message: string }>(`/session/${fresh.session_id}/reset`, { method: 'POST' });
+  }
 }
 
 export async function recordGame(
