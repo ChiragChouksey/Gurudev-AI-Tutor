@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ARRAY, TARGET, FOUND_INDEX } from './BinarySearchViz';
 import { recordGame } from '../api';
 import BinarySearchViz from './BinarySearchViz';
@@ -78,8 +78,7 @@ function QuickQuiz({ sessionId, onXp }: GameProps) {
   };
   const next = () => {
     if (idx + 1 >= QUIZ_BANK.length) {
-      setDone(true);
-      void recordGame(sessionId, 'quiz', score + (picked === q.a ? 0 : 0), QUIZ_BANK.length).then(onXp);
+      setDone(true); // Result records the score exactly once (C2 fix)
     } else {
       setIdx(idx + 1); setPicked(null);
     }
@@ -175,7 +174,16 @@ function TreasureHunt({ sessionId, onXp }: GameProps) {
           else if (inRange) cls.push('in-range', 'clickable');
           else cls.push('out-range');
           return (
-            <div key={i} className={cls.join(' ')} onClick={() => check(i)} title={revealed[i] ? `checked: ${revealed[i]}` : `index ${i}`}>
+            <div
+              key={i}
+              className={cls.join(' ')}
+              onClick={() => check(i)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); check(i); } }}
+              role="button"
+              tabIndex={inRange && !won && !lost ? 0 : -1}
+              aria-label={revealed[i] ? `Chest ${i} already checked` : `Inspect chest at index ${i}`}
+              title={revealed[i] ? `checked: ${revealed[i]}` : `index ${i}`}
+            >
               <span>{revealed[i] ? (revealed[i] === 'got' ? '👑' : revealed[i] === 'higher' ? '▲' : '▼') : '?'}</span>
               <span className="idx">i{i}</span>
             </div>
@@ -264,24 +272,36 @@ function SpeedChallenge({ sessionId, onXp }: GameProps) {
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
   const bank = useMemo(() => [...QUIZ_BANK].sort(() => Math.random() - 0.5).slice(0, 8), []);
+  const answeredRef = useRef(0);
 
-  React.useEffect(() => {
+  // M5: single interval, cleaned up on unmount/stop; finishing all questions
+  // ends the round early so score can never exceed bank.length.
+  useEffect(() => {
     if (!started || done) return;
-    const t = setInterval(() => {
-      setTimeLeft((s) => {
-        if (s <= 1) { setDone(true); return 0; }
-        return s - 1;
-      });
-    }, 1000);
+    const t = setInterval(() => setTimeLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(t);
   }, [started, done]);
 
-  const q = bank[idx % bank.length];
+  useEffect(() => {
+    if (started && timeLeft === 0 && !done) setDone(true);
+  }, [timeLeft, started, done]);
+
+  const q = bank[Math.min(idx, bank.length - 1)];
   const pick = (i: number) => {
     if (picked !== null || done) return;
     setPicked(i);
-    if (i === q.a) { setScore((s) => s + 1); setTimeout(() => { setIdx((x) => x + 1); setPicked(null); }, 500); }
-    else setTimeout(() => setPicked(null), 600);
+    if (i === q.a) {
+      setScore((s) => s + 1);
+      answeredRef.current += 1;
+      if (answeredRef.current >= bank.length) {
+        // All questions answered — end now; score <= bank.length guaranteed.
+        setTimeout(() => setDone(true), 500);
+      } else {
+        setTimeout(() => { setIdx((x) => x + 1); setPicked(null); }, 500);
+      }
+    } else {
+      setTimeout(() => setPicked(null), 600);
+    }
   };
 
   if (done) return <Result title="Speed Challenge" score={score} max={bank.length} sessionId={sessionId} game="speed" onXp={onXp} />;

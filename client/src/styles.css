@@ -18,6 +18,7 @@
   --eye: #3d2b5c; --mouth: #7a2d52; --line: #3a2350; --blush: #ff6b9d;
   --skin-lid: #ff9ec7; --visor-bg: #241640; --bubble-them: #3b2160;
   --btn: linear-gradient(135deg, #ff7eb6, #b388ff);
+  --btn-text: #ffffff;
   --good: #7bf1a8; --bad: #ff8fa3;
 }
 [data-universe='cartoon'] {
@@ -33,6 +34,7 @@
   --eye: #14313d; --mouth: #8a3b12; --line: #14313d; --blush: #ff8fa3;
   --skin-lid: #ffd166; --visor-bg: #123a4a; --bubble-them: #175e70;
   --btn: linear-gradient(135deg, #ffd166, #06d6a0);
+  --btn-text: #0d2b33;
   --good: #7bf1a8; --bad: #ff8fa3;
 }
 [data-universe='robot'] {
@@ -48,6 +50,7 @@
   --eye: #bff3ff; --mouth: #0e7490; --line: #123; --blush: #7bf1a8;
   --skin-lid: #4cc9f0; --visor-bg: #071233; --bubble-them: #0d2b52;
   --btn: linear-gradient(135deg, #4cc9f0, #4361ee);
+  --btn-text: #ffffff;
   --good: #7bf1a8; --bad: #ff8fa3;
 }
 [data-universe='minimal'], :root {
@@ -63,9 +66,10 @@
   --eye: #22304d; --mouth: #5b7bb4; --line: #3d557f; --blush: #8ab4ff;
   --skin-lid: #a8c0e8; --visor-bg: #10141c; --bubble-them: #232d42;
   --btn: linear-gradient(135deg, #8ab4ff, #c9a7ff);
+  --btn-text: #10182b;
   --good: #7bf1a8; --bad: #ff8fa3;
 }
-[data-universe='minimal'] { --btn: linear-gradient(135deg, #8ab4ff, #c9a7ff); }
+[data-universe='minimal'] { --btn: linear-gradient(135deg, #8ab4ff, #c9a7ff); --btn-text: #10182b; }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
@@ -113,7 +117,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .btn {
   border: none; border-radius: 12px; padding: 10px 18px;
-  background: var(--btn); color: #fff; font-weight: 700; font-size: 14px;
+  background: var(--btn); color: var(--btn-text); font-weight: 700; font-size: 14px;
   transition: transform .15s, box-shadow .15s, opacity .15s;
   box-shadow: 0 4px 14px rgba(0,0,0,0.3);
 }
@@ -183,8 +187,8 @@ button { font-family: inherit; cursor: pointer; }
 .think-dot.d2 { animation-delay: .2s; } .think-dot.d3 { animation-delay: .4s; }
 @keyframes thinkFloat { 0%,100% { opacity:.3; transform: translateY(0);} 50% { opacity:1; transform: translateY(-4px);} }
 
-.state-happy .comp-body-bob, .state-encouraging .comp-body-bob { animation: bob 2s ease-in-out infinite, hop .9s ease-in-out 1; }
-@keyframes hop { 0% { transform: translateY(0);} 40% { transform: translateY(-14px);} 100% { transform: translateY(0);} }
+/* M3: single transform animation per state — no competing keyframes */
+.state-happy .comp-body-bob, .state-encouraging .comp-body-bob { animation: bob 2s ease-in-out infinite; }
 .state-encouraging .comp-brow-l { transform: rotate(10deg); transform-origin: right; transform-box: fill-box; }
 .state-encouraging .comp-brow-r { transform: rotate(-10deg); transform-origin: left; transform-box: fill-box; }
 .state-happy .comp-cheek { opacity: .9; }
@@ -218,7 +222,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; animation: msgIn .25s ease; }
 @keyframes msgIn { from { opacity: 0; transform: translateY(8px);} to { opacity:1; transform:none;} }
-.msg.learner { align-self: flex-end; background: var(--btn); color: #fff; border-bottom-right-radius: 4px; }
+.msg.learner { align-self: flex-end; background: var(--btn); color: var(--btn-text); border-bottom-right-radius: 4px; }
 .msg.tutor { align-self: flex-start; background: var(--bubble-them); border: 1px solid var(--card-border); border-bottom-left-radius: 4px; }
 .msg.tutor .tag { display: block; font-size: 11px; color: var(--accent2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
 .typing { align-self: flex-start; color: var(--muted); font-style: italic; font-size: 13px; padding: 6px 14px; }
@@ -269,7 +273,7 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- games ---------- */
 .game-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
 .game-tab { background: var(--card); border: 1px solid var(--card-border); color: var(--muted); border-radius: 999px; padding: 8px 16px; font-size: 13.5px; }
-.game-tab.active { background: var(--btn); color: #fff; border-color: transparent; }
+.game-tab.active { background: var(--btn); color: var(--btn-text); border-color: transparent; }
 .quiz-q { font-size: 17px; font-weight: 600; margin: 12px 0; }
 .quiz-opts { display: flex; flex-direction: column; gap: 10px; }
 .quiz-opt {
@@ -308,4 +312,64 @@ table.dist td, table.dist th { padding: 8px 10px; border-bottom: 1px solid var(-
   .onboard h1 { font-size: 28px; }
   .cell { width: 36px; height: 44px; font-size: 13px; }
   .msg { max-width: 92%; }
+}
+
+/* ============ QA fixes ============ */
+/* H4: sticky companion only on wide screens — never covers chat on mobile */
+.companion-sticky { position: static; }
+@media (min-width: 901px) {
+  .companion-sticky { position: sticky; top: 70px; }
+}
+
+/* M4: topbar wraps on narrow screens; secondary chips hide on phones */
+.topbar { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 640px) {
+  .topbar-hide-sm { display: none; }
+  .topbar .logo { font-size: 15px; }
+  .topbar-back { order: 5; }
+}
+
+/* M4: array stays readable — horizontal scroll instead of crushing cells */
+.array-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.cell { flex: 0 0 auto; }
+.cell-marks { position: absolute; top: 2px; left: 3px; display: flex; gap: 2px; }
+.mark { font-size: 8px; font-weight: 800; padding: 0 3px; border-radius: 4px; line-height: 1.5; }
+.mark-l { background: var(--accent2); color: #10131c; }
+.mark-h { background: var(--bad); color: #fff; }
+.mark-m { background: var(--accent); color: var(--btn-text); }
+.cell.found .cell-marks { display: none; }
+
+/* M2: visible keyboard focus everywhere */
+:focus-visible {
+  outline: 3px solid var(--accent2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.game-tab:focus-visible, .quiz-opt:focus-visible, .uni-card:focus-visible,
+.btn:focus-visible, .speak-btn:focus-visible, .mic-btn:focus-visible {
+  outline: 3px solid var(--accent2);
+}
+.uni-card { cursor: pointer; }
+
+/* M3: honour reduced-motion — keep layout, drop decorative animation */
+@media (prefers-reduced-motion: reduce) {
+  .companion .comp-body-bob,
+  .companion .comp-shadow,
+  .companion .comp-eye,
+  .companion .comp-mouth-open,
+  .companion .comp-ahoge,
+  .companion .comp-antenna,
+  .companion .comp-core,
+  .companion .comp-antenna-tip,
+  .companion .comp-sprout-leaf,
+  .companion .comp-arm-r,
+  .companion .state-listening .comp-body-bob,
+  .companion .state-celebrating .comp-body-bob,
+  .companion .state-happy .comp-body-bob,
+  .companion .state-encouraging .comp-body-bob,
+  .think-dot, .confetti, .companion .wave,
+  .mic-btn.listening {
+    animation: none !important;
+  }
+  .msg, .uni-card, .quiz-opt, .btn { transition: none; }
 }

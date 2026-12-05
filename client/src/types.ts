@@ -41,6 +41,7 @@ export interface ChatMsg {
 export interface SessionInfo {
   session_id: string;
   theme: string;
+  interaction?: 'text' | 'voice';
   run: RunState;
   xp: number;
   streak_days: number;

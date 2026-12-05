@@ -24,6 +24,10 @@ function midOf(low: number, high: number) {
   return low + Math.floor((high - low) / 2);
 }
 
+function cmp(val: number, target: number) {
+  return val === target ? 0 : val < target ? -1 : 1;
+}
+
 export default function BinarySearchViz({ interactive = false, guessIndex = null, onFound }: Props) {
   const [trace, setTrace] = useState<Trace>({ low: 0, high: 8, mid: 4, found: null, log: [] });
 
@@ -35,18 +39,44 @@ export default function BinarySearchViz({ interactive = false, guessIndex = null
     setTrace((t) => {
       const { low: l, high: h, mid: m } = t;
       const val = ARRAY[m];
+      const c = cmp(val, TARGET);
+
+      // M1: never write a factually false log line. Validate the chosen
+      // direction against the REAL comparison arr[mid] vs TARGET first.
       if (dir === 'found') {
-        if (m === FOUND_INDEX) {
+        if (c === 0) {
           onFound?.();
           return { ...t, found: m, log: [...t.log, `mid=${m} → arr[${m}]=${val} === ${TARGET} → FOUND!`] };
         }
-        return { ...t, log: [...t.log, `mid=${m} → arr[${m}]=${val} ≠ ${TARGET} — not here yet!`] };
+        return {
+          ...t,
+          log: [...t.log, `⚠️ arr[${m}]=${val} ≠ ${TARGET} — that's not the target yet! Compare first.`],
+        };
       }
       if (dir === 'left') {
+        if (c === 0) {
+          return { ...t, log: [...t.log, `arr[${m}]=${val} === ${TARGET} — you found it! Press ✓.`] };
+        }
+        if (c < 0) {
+          return {
+            ...t,
+            log: [...t.log, `⚠️ arr[${m}]=${val} < ${TARGET} — target is RIGHT, not left. That click would break the search!`],
+          };
+        }
         const nh = m - 1;
         return {
           low: l, high: nh, mid: nh >= l ? midOf(l, nh) : m, found: null,
           log: [...t.log, `arr[${m}]=${val} > ${TARGET} → target must be LEFT → high=${nh}`],
+        };
+      }
+      // dir === 'right'
+      if (c === 0) {
+        return { ...t, log: [...t.log, `arr[${m}]=${val} === ${TARGET} — you found it! Press ✓.`] };
+      }
+      if (c > 0) {
+        return {
+          ...t,
+          log: [...t.log, `⚠️ arr[${m}]=${val} > ${TARGET} — target is LEFT, not right. That click would break the search!`],
         };
       }
       const nl = m + 1;
@@ -70,7 +100,12 @@ export default function BinarySearchViz({ interactive = false, guessIndex = null
         else if (inRange) cls += ' in-range';
         else cls += ' out-range';
         if (guessIndex === i) cls += ' guess';
-        return { v, i, cls };
+        // L/H/M boundary markers (visible labels, not just colours)
+        const marks: string[] = [];
+        if (i === low && found === null) marks.push('L');
+        if (i === high && found === null) marks.push('H');
+        if (i === mid && !done) marks.push('M');
+        return { v, i, cls, marks };
       }),
     [low, high, mid, found, done, guessIndex],
   );
@@ -79,45 +114,53 @@ export default function BinarySearchViz({ interactive = false, guessIndex = null
     <div className="viz">
       <div className="viz-label">
         Sorted array · target = <b style={{ color: 'var(--accent2)' }}>{TARGET}</b>
-        {interactive && ' · click a direction to trace the search yourself'}
+        {interactive && ' · choose the correct direction each step (L/H/M markers show the boundaries)'}
       </div>
       <div className="array-row">
         {cells.map((c) => (
-          <div key={c.i} className={c.cls} title={`index ${c.i}, value ${c.v}`}>
+          <div key={c.i} className={c.cls} title={`index ${c.i}, value ${c.v}${c.marks.length ? ` — ${c.marks.join('/')}` : ''}`}>
+            {c.marks.length > 0 && (
+              <span className="cell-marks" aria-hidden="true">
+                {c.marks.map((mk) => (
+                  <span key={mk} className={`mark mark-${mk.toLowerCase()}`}>{mk}</span>
+                ))}
+              </span>
+            )}
             <span>{c.v}</span>
             <span className="idx">i{c.i}</span>
           </div>
         ))}
       </div>
       <div className="viz-legend">
-        <span><i style={{ background: 'var(--accent)' }} />mid</span>
+        <span><i style={{ background: 'var(--accent)' }} />mid (M)</span>
         <span><i style={{ background: 'var(--bubble-them)', border: '1px solid var(--card-border)' }} />in range</span>
         <span><i style={{ background: 'transparent', border: '1px dashed var(--muted)', opacity: .4 }} />out of range</span>
+        <span><b>L</b>/<b>H</b>/<b>M</b> = low / high / mid boundary</span>
         {guessIndex !== null && <span><i style={{ background: 'var(--accent2)' }} />your guess</span>}
       </div>
       {interactive && (
         <>
           <div className="viz-controls">
-            <button className="btn small ghost" disabled={done} onClick={() => step('left')}>
+            <button className="btn small ghost" disabled={done} onClick={() => step('left')} aria-label="Simulate target is less than mid, search left half">
               ◀ arr[mid] &gt; {TARGET} (go left)
             </button>
-            <button className="btn small ghost" disabled={done} onClick={() => step('right')}>
+            <button className="btn small ghost" disabled={done} onClick={() => step('right')} aria-label="Simulate target is greater than mid, search right half">
               arr[mid] &lt; {TARGET} (go right) ▶
             </button>
-            <button className="btn small ghost" disabled={done} onClick={() => step('found')}>
+            <button className="btn small ghost" disabled={done} onClick={() => step('found')} aria-label="Simulate mid equals target">
               ✓ arr[mid] = {TARGET}
             </button>
-            <button className="btn small ghost" onClick={reset}>↺ reset trace</button>
+            <button className="btn small ghost" onClick={reset} aria-label="Reset the search trace">↺ reset trace</button>
           </div>
-          <div className="viz-step">
+          <div className="viz-step" aria-live="polite">
             {found !== null
               ? `🎉 Found ${TARGET} at index ${found} in ${(log.length || 1)} comparison(s) — linear search could take up to 9!`
               : low > high
                 ? `${TARGET} is not in the array (low > high).`
-                : `low=${low}, high=${high}, mid=${mid} → arr[mid]=${ARRAY[mid]}`}
+                : `low=${low} (L), high=${high} (H), mid=${mid} (M) → arr[mid]=${ARRAY[mid]}`}
           </div>
           {log.length > 0 && (
-            <div className="viz-step" style={{ maxHeight: 80, overflowY: 'auto' }}>
+            <div className="viz-step" style={{ maxHeight: 80, overflowY: 'auto' }} aria-label="Search trace log">
               {log.slice(-3).map((l, i) => <div key={i}>• {l}</div>)}
             </div>
           )}

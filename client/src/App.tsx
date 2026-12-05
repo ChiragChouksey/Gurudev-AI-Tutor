@@ -18,6 +18,13 @@ export default function App() {
   const [provider, setProvider] = useState('…');
   const [demoMode, setDemoMode] = useState(false);
   const [lastResp, setLastResp] = useState<TutorResponse | null>(null);
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  // H1: put the theme on <html> so CSS variables cover body/background too,
+  // not just the .app subtree.
+  useEffect(() => {
+    document.documentElement.dataset.universe = theme;
+  }, [theme]);
 
   useEffect(() => {
     health().then((h) => { setProvider(h.ai_provider); setDemoMode(h.demo_mode); })
@@ -31,10 +38,22 @@ export default function App() {
   }, []);
 
   const pick = async (universe: string, interaction: 'text' | 'voice') => {
-    const res = await createSession(universe, interaction);
-    setTheme(res.theme);
-    setSession(null);
-    setView('dashboard');
+    setBootError(null);
+    try {
+      const res = await createSession(universe, interaction);
+      setTheme(res.theme);
+      // C1: fetch the full session before rendering the dashboard.
+      const full = await fetchSession(res.session_id);
+      setSession(full);
+      setLastResp(null);
+      setView('dashboard');
+    } catch (e) {
+      storeSession(null);
+      setBootError(
+        `Couldn't reach the server (${e instanceof Error ? e.message : 'unknown error'}). ` +
+        'Make sure `npm run dev:server` is running, then try again.',
+      );
+    }
   };
 
   const refresh = async () => {
@@ -47,8 +66,11 @@ export default function App() {
     // Changing universe starts a fresh anonymous session in the new world.
     storeSession(null);
     setSession(null);
+    setLastResp(null);
     setView('onboard');
   };
+
+  const goBack = () => { void refresh(); setView('dashboard'); };
 
   const u = universeById(theme);
 
@@ -57,17 +79,24 @@ export default function App() {
       <header className="topbar">
         <div className="logo">Teach, <span>Don't Tell</span></div>
         <div className="spacer" />
+        {session && view !== 'onboard' && view !== 'analytics' && (
+          <button className="btn small ghost topbar-back" onClick={goBack}>← Dashboard</button>
+        )}
         {session && (
           <>
-            <span className="chip">🪐 {u.name}</span>
+            <span className="chip topbar-hide-sm">🪐 {u.name}</span>
             <span className="chip">⭐ <b>{session.xp}</b> XP</span>
-            <span className="chip">🔥 <b>{session.streak_days}</b></span>
-            <button className="btn small ghost" onClick={() => setView('analytics')}>📊 Analytics</button>
+            <span className="chip topbar-hide-sm">🔥 <b>{session.streak_days}</b></span>
+            <button className="btn small ghost" onClick={() => setView(view === 'analytics' ? 'dashboard' : 'analytics')}>
+              {view === 'analytics' ? '← Back' : '📊 Analytics'}
+            </button>
           </>
         )}
       </header>
 
       <main className="main">
+        {bootError && <div className="notice">{bootError}</div>}
+
         {view === 'onboard' && (
           <Onboarding
             onPick={pick}
@@ -83,7 +112,17 @@ export default function App() {
             universe={theme}
             provider={provider}
             onContinue={() => setView('tutor')}
-            onNewRun={async () => { await fetch(`/api/session/${session.session_id}/reset`, { method: 'POST' }); await refresh(); setView('tutor'); }}
+            onNewRun={async () => {
+              try {
+                const res = await fetch(`/api/session/${session.session_id}/reset`, { method: 'POST' });
+                if (!res.ok) throw new Error('reset failed');
+                setLastResp(null);
+                await refresh();
+                setView('tutor');
+              } catch {
+                setBootError('Could not start a new run — is the server running?');
+              }
+            }}
             onGames={() => setView('games')}
             onChangeUniverse={switchUniverse}
           />
@@ -91,14 +130,18 @@ export default function App() {
 
         {view === 'tutor' && session && (
           <TutorRoom
+            key={session.session_id}
             sessionId={session.session_id}
             universe={theme}
             companionName={u.companion}
             initialHistory={session.history ?? []}
+            initialRun={session.run}
+            interaction={session.interaction ?? 'text'}
             runCompleted={session.run.completed || lastResp?.run_completed === true}
             demoMode={demoMode}
             onRunChanged={(r) => { setLastResp(r); void refresh(); }}
             onReset={() => { setLastResp(null); void refresh(); }}
+            onExit={goBack}
           />
         )}
 
